@@ -1,0 +1,33 @@
+# Credentials and private environments
+.env
+.env.local
+.env.*.local
+
+# Python files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Databases and data layers
+*.db
+data/sent.db
+sent.db
+
+# Executable resources & PDFs
+Vardan_Pal_Resume.pdf
+resume.pdf
+
+# Logs
+logs/
+*.log
+
+# Spreadsheets
+hr.xlsx
+next_300_emails.xlsx
+cleaned_emails/Priority_1.xlsx
+cleaned_emails/Priority_2.xlsx
+cleaned_emails/final_priority.xlsx
+
+# OS files
+.DS_Store
