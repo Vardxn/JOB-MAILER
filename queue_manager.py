@@ -536,13 +536,34 @@ def extract_company_from_email(email):
 
 def load_pending_queue():
     from db import is_already_sent
-    pending_leads = []
+    from config import active_account
+    
+    # 1. Filter out already sent/invalid emails first, preserving their original index
+    valid_targets = []
     for idx, email in enumerate(TARGET_EMAILS):
         email = email.strip()
         if not email or '@' not in email:
             continue
         if is_already_sent(email):
             continue
+        valid_targets.append((idx, email))
+        
+    if not valid_targets:
+        return []
+        
+    # 2. Segregate the remaining targets into 3 non-overlapping segments
+    total_valid = len(valid_targets)
+    part_size = (total_valid + 2) // 3  # ceiling division
+    
+    if active_account == "2":
+        account_targets = valid_targets[part_size:part_size*2]
+    elif active_account == "3":
+        account_targets = valid_targets[part_size*2:]
+    else:  # Account 1 (default)
+        account_targets = valid_targets[:part_size]
+        
+    pending_leads = []
+    for idx, email in account_targets:
         lead = {
             'index': idx,
             'name': '',
@@ -553,6 +574,7 @@ def load_pending_queue():
         }
         pending_leads.append(lead)
     return pending_leads
+
 
 def archive_and_remove_sent(sent_indices):
     if not sent_indices:
