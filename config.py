@@ -16,15 +16,17 @@ TEMPLATE_DIR = os.path.join(BASE_DIR, "templates")
 
 # Determine active account (1, 2, 3, etc.)
 ACTIVE_ACCOUNT_FILE = os.path.join(DATA_DIR, "active_account.txt")
-active_account = "1"
-if os.path.exists(ACTIVE_ACCOUNT_FILE):
-    try:
-        with open(ACTIVE_ACCOUNT_FILE, "r") as f:
-            val = f.read().strip()
-            if val.isdigit():
-                active_account = val
-    except Exception:
-        pass
+active_account = os.getenv("ACTIVE_ACCOUNT")
+if not active_account:
+    active_account = "1"
+    if os.path.exists(ACTIVE_ACCOUNT_FILE):
+        try:
+            with open(ACTIVE_ACCOUNT_FILE, "r") as f:
+                val = f.read().strip()
+                if val.isdigit():
+                    active_account = val
+        except Exception:
+            pass
 
 # Load corresponding account credentials dynamically from .env using index suffix
 suffix = f"_{active_account}"
