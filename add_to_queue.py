@@ -3,6 +3,61 @@ import sqlite3
 import re
 from collections import defaultdict, deque
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+PRIORITY_EMAILS_TEXT = """
+gunjan@talentoj.com
+hansika.bhushan@paytm.com
+hari.cp@target.com
+hari.prakash@wissen.com
+harneetk@naehas.com
+harsh.joshi@acme-services.in
+harshavardhan.nakkana@genpact.com
+harshita.tomar@codvo.ai
+hc@luckpay.in
+hemalatha_a@hcltech.com
+hemangee.parmar@wipro.com
+himani.varshneya@pwc.com
+i.smriti@cashkaro.com
+ibrahim.sulaiman@accenture.com
+indu@bljtechgeeks.com
+info@bellurbis.com
+info@brandsmashers.com
+info@pineswift.com
+info@reetechusa.com
+irshad.pathan@tripjack.com
+kamran@adescaretech.com
+kanika.bhalla@dhani.com
+kanika.pal@airtelbank.com
+kanishkabisht@policybazaar.com
+kannamareddy.ramyasrikarthika@bounteous.com
+karishma.soni@birlasoft.com
+karthik.vasa@target.com
+kartik.bhati@barclays.com
+kashish.sharma@cvent.com
+kashishmalik@policybazaar.com
+katari.joseph@globallogic.com
+katavenkata.archana@ltimindtree.com
+katha.mahajan@igtsolutions.com
+kavita.verma@telekom-digital.com
+kavya.gunturu@sient.com
+keerthana.m@teksands.ai
+kesava@clicksoftit.com
+khalid.qazi@digihelic.com
+khushboo.jeevtani@wipro.com
+khushboo@sourcebae.com
+khushbu.m@worklooper.in
+kiran@pontoonglobal.com
+kishor.mandlik@ltimindtree.com
+komal.dhiman@wheelseye.com
+komal@webspero.com
+kopal.kedia@upgrad.com
+kranthikt@tblocks.com
+krati.vyas@qtsolv.com
+kriti.1@globallogic.com
+kritya.sudha@publicissapient.com
+"""
+
 # The list of emails provided by the user
 EMAILS_TEXT = """
 akash@thenichegroup.in
@@ -1256,7 +1311,7 @@ vdevaraj@vtiger.com
 vin.taurus.14@gmail.com
 """
 
-def clean_emails(text):
+def clean_emails(text, insert_test_email=True):
     # Regex to find all email addresses
     found = re.findall(r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}', text)
     cleaned = []
@@ -1292,13 +1347,27 @@ def clean_emails(text):
         if not by_domain[best_domain]:
             del by_domain[best_domain]
             
-    # Ensure vardxn@gmail.com is the first email in the queue (for test basis)
-    test_email = "vardxn@gmail.com"
-    if test_email in interleaved:
-        interleaved.remove(test_email)
-    interleaved.insert(0, test_email)
+    # Optional test basis email for manual validation.
+    if insert_test_email:
+        test_email = "vardxn@gmail.com"
+        if test_email in interleaved:
+            interleaved.remove(test_email)
+        interleaved.insert(0, test_email)
             
     return interleaved
+
+
+def merge_priority_queue(priority_emails, existing_emails):
+    merged = []
+    seen = set()
+
+    for email in priority_emails + existing_emails:
+        email_lower = email.strip().lower()
+        if email_lower and email_lower not in seen:
+            seen.add(email_lower)
+            merged.append(email_lower)
+
+    return merged
 
 def clear_from_db(db_path, table_name, emails):
     if not os.path.exists(db_path):
@@ -1319,20 +1388,23 @@ def clear_from_db(db_path, table_name, emails):
         conn.close()
 
 def main():
-    emails = clean_emails(EMAILS_TEXT)
-    print(f"Loaded {len(emails)} unique, domain-interleaved emails.")
+    priority_emails = clean_emails(PRIORITY_EMAILS_TEXT, insert_test_email=False)
+    queued_emails = clean_emails(EMAILS_TEXT, insert_test_email=False)
+    emails = merge_priority_queue(priority_emails, queued_emails)
+    print(f"Loaded {len(priority_emails)} priority emails and {len(queued_emails)} queued emails.")
+    print(f"Merged queue size: {len(emails)}")
 
     # 1. Clear emails from all potential tracking DB locations to ensure they can be sent
     db_locations = [
-        ("/Users/vardxn/Developer/JobMailer/data/sent.db", "sent_emails"),
-        ("/Users/vardxn/Developer/JobMailer/sent.db", "processed_emails"),
-        ("/Users/vardxn/Developer/sent.db", "processed_emails")
+        (os.path.join(BASE_DIR, "data", "sent.db"), "sent_emails"),
+        (os.path.join(BASE_DIR, "sent.db"), "processed_emails"),
+        (os.path.join(os.path.dirname(BASE_DIR), "sent.db"), "processed_emails")
     ]
     for db_path, table_name in db_locations:
         clear_from_db(db_path, table_name, emails)
 
     # 2. Update queue_manager.py TARGET_EMAILS list
-    queue_manager_path = "/Users/vardxn/Developer/JobMailer/queue_manager.py"
+    queue_manager_path = os.path.join(BASE_DIR, "queue_manager.py")
     if os.path.exists(queue_manager_path):
         with open(queue_manager_path, 'r') as f:
             content = f.read()
